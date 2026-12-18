@@ -51,6 +51,12 @@ public class Main {
                     outputStream.write("+PONG\r\n".getBytes());
                     outputStream.flush();
                 }
+                if(nextLine.contains("ECHO")){
+                    String respHeader = sc.nextLine() ;
+                    String respBody = sc.nextLine() ;
+                    String response = respHeader + "/r/n" + respBody + "/r/n" ;
+                    outputStream.write(response.getBytes());
+                }
             }
         }
     }
