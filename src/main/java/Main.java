@@ -4,63 +4,54 @@ import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.Scanner;
-import java.util.concurrent.CompletableFuture;
 
 public class Main {
+
     public static void main(String[] args) {
-        // You can use print statements as follows for debugging, they'll be visible when running tests.
+
         System.out.println("Logs from your program will appear here!");
 
-        // Uncomment this block to pass the first stage
-        ServerSocket serverSocket = null;
-        Socket clientSocket = null;
         int port = 6379;
 
-        try {
-            serverSocket = new ServerSocket(port);
+        try (ServerSocket serverSocket = new ServerSocket(port)) {
+
             serverSocket.setReuseAddress(true);
 
             while (true) {
-                clientSocket = serverSocket.accept();
-                Socket finalClientSocket = clientSocket;
 
-                CompletableFuture.runAsync(() -> {
+                Socket clientSocket = serverSocket.accept();
+
+                new Thread(() -> {
                     try {
-                        handleClient(finalClientSocket);
+                        handleClient(clientSocket);
                     } catch (IOException e) {
-                        throw new RuntimeException(e);
+                        System.out.println("Client error: " + e.getMessage());
                     }
-                });
+                }).start();
             }
 
         } catch (IOException e) {
-            System.out.println("IOException: " + e.getMessage());
-        } finally {
-            try {
-                if (clientSocket != null) {
-                    clientSocket.close();
-                }
-            } catch (IOException e) {
-                System.out.println("IOException: " + e.getMessage());
-            }
+            System.out.println("Server error: " + e.getMessage());
         }
     }
 
     private static void handleClient(Socket clientSocket) throws IOException {
-        InputStream inputStream = clientSocket.getInputStream();
-        OutputStream outputStream = clientSocket.getOutputStream();
-        Scanner sc = new Scanner(inputStream);
 
-        System.out.println("====================================================================================================");
+        try (Socket socket = clientSocket;
+             Scanner sc = new Scanner(socket.getInputStream())) {
 
-        while (sc.hasNextLine()) {
-            String nextLine = sc.nextLine();
+            InputStream inputStream = socket.getInputStream();
+            OutputStream outputStream = socket.getOutputStream();
 
-            if (nextLine.contains("PING")) {
-                outputStream.write("+PONG\r\n".getBytes());
+            while (sc.hasNextLine()) {
+
+                String nextLine = sc.nextLine();
+
+                if (nextLine.contains("PING")) {
+                    outputStream.write("+PONG\r\n".getBytes());
+                    outputStream.flush();
+                }
             }
         }
-
-        System.out.println("====================================================================================================");
     }
 }
